@@ -1,0 +1,16 @@
+# Obsidian 运行时数据，不入库
+data.json
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# 依赖与构建产物
+node_modules/
+dist/
+*.log
+
+# 本地临时
+.tmp/

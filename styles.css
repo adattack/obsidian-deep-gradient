@@ -1,0 +1,1168 @@
+/* ==========================================================================
+   深邃渐变 · deep-gradient  v1.1.0
+   思路：先统一 Obsidian 自己的配色变量（adg-palette），所有面板同源同色；
+   再给笔记区背后加一层低透明度柔光（adg-bg），不再靠透明去「透」底层，
+   避免出现标题栏发脏橄榄色那种混色。
+   Markdown 排版（adg-md）同时覆盖阅读视图与实时预览。
+   ========================================================================== */
+
+body {
+  --adg-i: 0.6;
+  --adg-speed: 40s;
+}
+
+/* ==========================================================================
+   A. 配色变量
+   ========================================================================== */
+
+body.adg-palette {
+  --adg-c-base: #0b111c;
+  --adg-c-chrome: #0d1524;
+  --adg-c-panel: #101a2b;
+  --adg-c-panel-2: #142033;
+  --adg-c-line: rgba(125, 211, 252, 0.13);
+  --adg-c-line-strong: rgba(125, 211, 252, 0.26);
+  --adg-c-text: #eef4ff;
+  --adg-c-text-dim: #aab8cf;
+  --adg-c-text-faint: #6b7a91;
+  --adg-a1: #7dd3fc;
+  --adg-a2: #c4b5fd;
+  --adg-a3: #f9a8d4;
+}
+
+body.adg-palette.theme-dark {
+  /* 面板改成半透明，让底下的极光透上来，文字靠阅读底板保对比 */
+  --background-primary: rgba(11, 17, 30, 0.72);
+  --background-primary-alt: rgba(14, 21, 36, 0.80);
+  --background-secondary: rgba(8, 13, 23, 0.66);
+  --background-secondary-alt: rgba(6, 10, 18, 0.78);
+  --background-modifier-border: var(--adg-c-line);
+  --background-modifier-border-hover: var(--adg-c-line-strong);
+  --background-modifier-border-focus: var(--adg-c-line-strong);
+  --background-modifier-hover: rgba(125, 211, 252, 0.08);
+  --background-modifier-active: rgba(125, 211, 252, 0.13);
+  --background-modifier-form-field: rgba(255, 255, 255, 0.035);
+
+  --text-normal: var(--adg-c-text);
+  --text-muted: var(--adg-c-text-dim);
+  --text-faint: var(--adg-c-text-faint);
+  --text-accent: var(--adg-a1);
+  --text-accent-hover: var(--adg-a2);
+  --text-selection: rgba(125, 211, 252, 0.22);
+
+  --interactive-normal: var(--adg-c-panel-2);
+  --interactive-hover: #182742;
+  --interactive-accent: #4f86e8;
+  --interactive-accent-hover: #5f93f0;
+
+  --titlebar-background: var(--adg-c-base);
+  --titlebar-background-focused: var(--adg-c-base);
+  --titlebar-text-color: var(--adg-c-text-dim);
+  --tab-outline-color: var(--adg-c-line);
+  --divider-color: var(--adg-c-line);
+
+  --scrollbar-bg: transparent;
+  --scrollbar-thumb-bg: rgba(125, 211, 252, 0.22);
+  --scrollbar-active-thumb-bg: rgba(196, 181, 253, 0.45);
+
+  --code-background: rgba(6, 10, 18, 0.62);
+  --code-white-space: pre-wrap;
+  --blockquote-border-color: var(--adg-a1);
+
+  --link-color: #8ec5ff;
+  --link-color-hover: #b6d8ff;
+  --link-external-color: #a9b8ff;
+  --link-external-color-hover: #c3cdff;
+  --link-unresolved-color: #e79ac0;
+
+  --tag-background: rgba(125, 211, 252, 0.12);
+  --tag-color: var(--adg-a1);
+  --tag-background-hover: rgba(125, 211, 252, 0.2);
+
+  --hr-color: var(--adg-c-line-strong);
+  --checkbox-color: var(--adg-a1);
+  --bold-color: var(--adg-a1);
+  --italic-color: var(--adg-c-text);
+}
+
+/* 浅色主题用同一套语义、另一组数值 */
+body.adg-palette.theme-light {
+  --adg-c-base: #eef3fa;
+  --adg-c-chrome: #e8eff8;
+  --adg-c-panel: #ffffff;
+  --adg-c-panel-2: #f5f8fc;
+  --adg-c-line: rgba(59, 130, 246, 0.16);
+  --adg-c-line-strong: rgba(59, 130, 246, 0.3);
+  --adg-c-text: #16233a;
+  --adg-c-text-dim: #4b5c74;
+  --adg-c-text-faint: #7a8a9f;
+  --adg-a1: #2563eb;
+  --adg-a2: #7c3aed;
+  --adg-a3: #db2777;
+
+  --background-primary: rgba(255, 255, 255, 0.76);
+  --background-primary-alt: rgba(248, 251, 255, 0.82);
+  --background-secondary: rgba(240, 246, 253, 0.76);
+  --background-secondary-alt: rgba(236, 242, 250, 0.84);
+  --background-modifier-border: var(--adg-c-line);
+  --background-modifier-border-hover: var(--adg-c-line-strong);
+  --background-modifier-hover: rgba(59, 130, 246, 0.07);
+  --background-modifier-active: rgba(59, 130, 246, 0.12);
+
+  --text-normal: var(--adg-c-text);
+  --text-muted: var(--adg-c-text-dim);
+  --text-faint: var(--adg-c-text-faint);
+  --text-accent: var(--adg-a1);
+  --text-accent-hover: var(--adg-a2);
+  --text-selection: rgba(37, 99, 235, 0.16);
+
+  --titlebar-background: var(--adg-c-base);
+  --titlebar-background-focused: var(--adg-c-base);
+  --titlebar-text-color: var(--adg-c-text-dim);
+  --tab-outline-color: var(--adg-c-line);
+  --divider-color: var(--adg-c-line);
+
+  --scrollbar-thumb-bg: rgba(59, 130, 246, 0.24);
+  --scrollbar-active-thumb-bg: rgba(124, 58, 237, 0.4);
+
+  --code-background: #f2f6fc;
+  --link-color: #1d4ed8;
+  --link-color-hover: #1e40af;
+  --link-external-color: #6d28d9;
+  --link-unresolved-color: #be185d;
+  --tag-background: rgba(37, 99, 235, 0.1);
+  --tag-color: var(--adg-a1);
+  --bold-color: var(--adg-a1);
+  --hr-color: var(--adg-c-line-strong);
+}
+
+/* ==========================================================================
+   B. 界面壳体统一
+   ========================================================================== */
+
+body.adg-palette .workspace-tab-header-container {
+  background-color: var(--background-secondary) !important;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+body.adg-palette .workspace-tab-header {
+  border-radius: 7px 7px 0 0;
+  transition: background-color 0.18s ease;
+}
+
+body.adg-palette .workspace-tab-header.is-active {
+  background-color: var(--background-primary) !important;
+  box-shadow: inset 0 -2px 0 0 var(--adg-a1);
+}
+
+body.adg-palette .workspace-tab-header-inner-title {
+  font-weight: 500;
+}
+
+body.adg-palette .workspace-split.mod-left-split,
+body.adg-palette .workspace-split.mod-right-split {
+  background-color: var(--background-secondary);
+}
+
+body.adg-palette .nav-file-title,
+body.adg-palette .tree-item-self {
+  border-radius: 6px;
+  transition: background-color 0.16s ease;
+}
+
+body.adg-palette .nav-file-title.is-active,
+body.adg-palette .tree-item-self.is-active {
+  background-color: var(--background-modifier-active) !important;
+  color: var(--text-normal);
+}
+
+body.adg-palette .status-bar {
+  background-color: var(--adg-c-base);
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+body.adg-palette .view-header {
+  background-color: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+body.adg-palette .view-header-title {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* 输入控件、按钮同一套圆角 */
+body.adg-palette button,
+body.adg-palette .clickable-icon,
+body.adg-palette input[type="text"],
+body.adg-palette textarea,
+body.adg-palette select {
+  border-radius: 7px;
+}
+
+body.adg-palette .prompt,
+body.adg-palette .modal {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background-color: var(--adg-c-panel);
+}
+
+/* ==========================================================================
+   C. 笔记区柔光（只作用在活动页内容区，不碰壳体）
+   ========================================================================== */
+
+body.adg-bg .workspace-leaf.mod-active .view-content {
+  background-image:
+    radial-gradient(
+      820px 600px at 8% 0%,
+      rgba(56, 189, 248, calc(0.28 * var(--adg-i))),
+      transparent 62%
+    ),
+    radial-gradient(
+      740px 560px at 96% 6%,
+      rgba(167, 139, 250, calc(0.23 * var(--adg-i))),
+      transparent 64%
+    ),
+    radial-gradient(
+      860px 660px at 50% 104%,
+      rgba(45, 212, 191, calc(0.17 * var(--adg-i))),
+      transparent 66%
+    );
+  background-repeat: no-repeat;
+  background-size: 150% 150%, 150% 150%, 150% 150%;
+  background-attachment: fixed;
+}
+
+body.adg-bg.adg-motion .workspace-leaf.mod-active .view-content {
+  animation: adg-drift var(--adg-speed) ease-in-out infinite alternate;
+}
+
+@keyframes adg-drift {
+  0% {
+    background-position: 0% 0%, 100% 0%, 50% 100%;
+  }
+  50% {
+    background-position: 12% 16%, 88% 10%, 46% 88%;
+  }
+  100% {
+    background-position: 24% 30%, 74% 22%, 40% 78%;
+  }
+}
+
+/* ==========================================================================
+   D. 阅读进度条
+   ========================================================================== */
+
+#adg-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+#adg-progress-track.is-on {
+  opacity: 1;
+}
+
+#adg-progress-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, #38bdf8, #a78bfa 55%, #f0abfc);
+  box-shadow: 0 0 8px rgba(125, 211, 252, 0.45);
+  transition: width 0.1s linear;
+}
+
+/* ==========================================================================
+   E. 滚动条
+   ========================================================================== */
+
+body.adg-scroll ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+body.adg-scroll ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body.adg-scroll ::-webkit-scrollbar-thumb {
+  border-radius: 7px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  background-color: var(--scrollbar-thumb-bg, rgba(125, 211, 252, 0.22));
+}
+
+body.adg-scroll ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-active-thumb-bg, rgba(196, 181, 253, 0.45));
+  background-clip: padding-box;
+}
+
+/* ==========================================================================
+   F. Markdown 排版
+   阅读视图 .markdown-rendered / .markdown-preview-view
+   实时预览 .markdown-source-view.mod-cm6
+   ========================================================================== */
+
+body.adg-md .markdown-rendered,
+body.adg-md .markdown-preview-view {
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: 0.006em;
+  color: var(--text-normal);
+}
+
+body.adg-md .markdown-source-view.mod-cm6 .cm-content {
+  line-height: 1.78;
+}
+
+body.adg-md .markdown-source-view.mod-cm6 .cm-scroller {
+  font-size: 15.5px;
+}
+
+/* --- 段落与基本间距 --- */
+
+body.adg-md .markdown-rendered p,
+body.adg-md .markdown-preview-view p {
+  margin: 0.9em 0;
+}
+
+body.adg-md .markdown-rendered > :first-child,
+body.adg-md .markdown-preview-view > :first-child {
+  margin-top: 0;
+}
+
+/* --- 标题 --- */
+
+body.adg-md .markdown-rendered h1,
+body.adg-md .markdown-rendered h2,
+body.adg-md .markdown-rendered h3,
+body.adg-md .markdown-rendered h4,
+body.adg-md .markdown-rendered h5,
+body.adg-md .markdown-rendered h6,
+body.adg-md .markdown-preview-view h1,
+body.adg-md .markdown-preview-view h2,
+body.adg-md .markdown-preview-view h3 {
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
+  margin: 1.7em 0 0.65em;
+  padding: 0;
+  border: none;
+}
+
+body.adg-md .markdown-rendered h1,
+body.adg-md .markdown-preview-view h1 {
+  font-size: 2.05em;
+}
+
+body.adg-md .markdown-rendered h2,
+body.adg-md .markdown-preview-view h2 {
+  font-size: 1.5em;
+}
+
+body.adg-md .markdown-rendered h3,
+body.adg-md .markdown-preview-view h3 {
+  font-size: 1.22em;
+}
+
+body.adg-md .markdown-rendered h4,
+body.adg-md .markdown-preview-view h4 {
+  font-size: 1.06em;
+  color: var(--text-muted);
+}
+
+/* 标题右侧一条渐隐细线的分隔感 */
+body.adg-md .markdown-rendered h2::after,
+body.adg-md .markdown-preview-view h2::after {
+  content: "";
+  display: block;
+  margin-top: 0.42em;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--adg-c-line-strong),
+    transparent 72%
+  );
+}
+
+/* 实时预览里的标题同样加粗收紧 */
+body.adg-md .markdown-source-view.mod-cm6 .HyperMD-header {
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.4;
+}
+
+body.adg-md .markdown-source-view.mod-cm6 .HyperMD-header-1 {
+  font-size: 1.95em;
+}
+
+body.adg-md .markdown-source-view.mod-cm6 .HyperMD-header-2 {
+  font-size: 1.45em;
+}
+
+body.adg-md .markdown-source-view.mod-cm6 .HyperMD-header-3 {
+  font-size: 1.2em;
+}
+
+/* --- 标题微光 --- */
+
+body.adg-md.adg-glow .markdown-rendered h1,
+body.adg-md.adg-glow .markdown-rendered h2,
+body.adg-md.adg-glow .markdown-preview-view h1,
+body.adg-md.adg-glow .markdown-preview-view h2 {
+  background-image: linear-gradient(92deg, var(--adg-a1), var(--adg-a2) 46%, var(--adg-a3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: 0 0 34px rgba(125, 211, 252, 0.22);
+}
+
+/* 实时预览只上色不裁切，避免光标行文字消失 */
+body.adg-md.adg-glow .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-1,
+body.adg-md.adg-glow .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 {
+  color: var(--adg-a1);
+  text-shadow: 0 0 18px rgba(125, 211, 252, 0.25);
+}
+
+/* --- 加粗 / 斜体 / 行内代码 / 链接 --- */
+
+body.adg-md .markdown-rendered strong,
+body.adg-md .markdown-preview-view strong,
+body.adg-md .markdown-source-view.mod-cm6 .cm-strong {
+  font-weight: 660;
+  color: var(--bold-color, var(--adg-a1));
+}
+
+body.adg-md .markdown-rendered em,
+body.adg-md .markdown-preview-view em {
+  color: var(--adg-c-text);
+  font-style: italic;
+}
+
+body.adg-md .markdown-rendered code:not(pre code),
+body.adg-md .markdown-preview-view code:not(pre code),
+body.adg-md .markdown-source-view.mod-cm6 .cm-inline-code {
+  font-size: 0.9em;
+  padding: 0.14em 0.42em;
+  border-radius: 5px;
+  border: 1px solid var(--adg-c-line);
+  background-color: rgba(125, 211, 252, 0.10);
+  color: #cfe6ff;
+}
+
+body.adg-md.theme-light .markdown-rendered code:not(pre code),
+body.adg-md.theme-light .markdown-source-view.mod-cm6 .cm-inline-code {
+  background-color: rgba(37, 99, 235, 0.08);
+  color: #1e3a8a;
+}
+
+body.adg-md .markdown-rendered a.internal-link,
+body.adg-md .markdown-preview-view a.internal-link,
+body.adg-md .markdown-source-view.mod-cm6 .cm-hmd-internal-link {
+  color: var(--link-color);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(142, 197, 255, 0.35);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+body.adg-md .markdown-rendered a.internal-link:hover,
+body.adg-md .markdown-preview-view a.internal-link:hover {
+  color: var(--link-color-hover);
+  border-bottom-color: var(--link-color-hover);
+}
+
+body.adg-md .markdown-rendered a.external-link,
+body.adg-md .markdown-preview-view a.external-link {
+  color: var(--link-external-color);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(169, 184, 255, 0.45);
+  padding-right: 2px;
+}
+
+/* --- 列表 --- */
+
+body.adg-md .markdown-rendered ul,
+body.adg-md .markdown-rendered ol,
+body.adg-md .markdown-preview-view ul,
+body.adg-md .markdown-preview-view ol {
+  padding-left: 1.45em;
+  margin: 0.75em 0;
+}
+
+body.adg-md .markdown-rendered li,
+body.adg-md .markdown-preview-view li {
+  margin: 0.34em 0;
+}
+
+body.adg-md .markdown-rendered ul > li::marker,
+body.adg-md .markdown-preview-view ul > li::marker {
+  color: var(--adg-a1);
+}
+
+body.adg-md .markdown-rendered ol > li::marker,
+body.adg-md .markdown-preview-view ol > li::marker {
+  color: var(--adg-a2);
+  font-variant-numeric: tabular-nums;
+}
+
+body.adg-md .markdown-rendered input[type="checkbox"],
+body.adg-md .markdown-preview-view input[type="checkbox"] {
+  border-radius: 4px;
+  accent-color: var(--adg-a1);
+}
+
+/* --- 引用块 --- */
+
+body.adg-md .markdown-rendered blockquote,
+body.adg-md .markdown-preview-view blockquote {
+  margin: 1.1em 0;
+  padding: 0.72em 1.1em;
+  border: none;
+  border-left: 3px solid var(--adg-a1);
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(
+    90deg,
+    rgba(125, 211, 252, 0.10),
+    rgba(125, 211, 252, 0.02) 70%
+  );
+  color: var(--text-muted);
+  font-style: normal;
+}
+
+body.adg-md .markdown-rendered blockquote p:first-child,
+body.adg-md .markdown-preview-view blockquote p:first-child {
+  margin-top: 0;
+}
+
+body.adg-md .markdown-rendered blockquote p:last-child,
+body.adg-md .markdown-preview-view blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* --- 分隔线 --- */
+
+body.adg-md .markdown-rendered hr,
+body.adg-md .markdown-preview-view hr {
+  height: 1px;
+  border: none;
+  margin: 2em 0;
+  background: linear-gradient(90deg, transparent, var(--adg-c-line-strong) 22%, var(--adg-c-line-strong) 78%, transparent);
+}
+
+/* --- 表格 --- */
+
+body.adg-md .markdown-rendered table,
+body.adg-md .markdown-preview-view table,
+body.adg-md .markdown-source-view.mod-cm6 .cm-table-widget table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1.15em 0;
+  font-size: 0.95em;
+  border: 1px solid var(--adg-c-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+body.adg-md .markdown-rendered thead th,
+body.adg-md .markdown-preview-view thead th,
+body.adg-md .markdown-source-view.mod-cm6 .cm-table-widget thead th {
+  background-color: rgba(125, 211, 252, 0.09);
+  color: var(--text-normal);
+  font-weight: 650;
+  text-align: left;
+  padding: 0.62em 0.85em;
+  border-bottom: 1px solid var(--adg-c-line-strong);
+}
+
+body.adg-md .markdown-rendered td,
+body.adg-md .markdown-preview-view td,
+body.adg-md .markdown-source-view.mod-cm6 .cm-table-widget td,
+body.adg-md .markdown-rendered th,
+body.adg-md .markdown-preview-view th,
+body.adg-md .markdown-source-view.mod-cm6 .cm-table-widget th {
+  border-right: none;
+  border-left: none;
+  border-top: none;
+  border-bottom: 1px solid var(--adg-c-line);
+}
+
+body.adg-md .markdown-rendered tr:last-child td,
+body.adg-md .markdown-preview-view tr:last-child td,
+body.adg-md .markdown-source-view.mod-cm6 .cm-table-widget tr:last-child td {
+  border-bottom: none;
+}
+
+body.adg-md.adg-zebra .markdown-rendered tbody tr:nth-child(even),
+body.adg-md.adg-zebra .markdown-preview-view tbody tr:nth-child(even),
+body.adg-md.adg-zebra .markdown-source-view.mod-cm6 .cm-table-widget tbody tr:nth-child(even) {
+  background-color: rgba(125, 211, 252, 0.045);
+}
+
+body.adg-md.adg-zebra.theme-light .markdown-rendered tbody tr:nth-child(even),
+body.adg-md.adg-zebra.theme-light .markdown-preview-view tbody tr:nth-child(even) {
+  background-color: rgba(37, 99, 235, 0.045);
+}
+
+body.adg-md .markdown-rendered td,
+body.adg-md .markdown-preview-view td,
+body.adg-md .markdown-source-view.mod-cm6 .cm-table-widget td {
+  padding: 0.55em 0.85em;
+  vertical-align: top;
+}
+
+/* --- 代码块 --- */
+
+body.adg-md.adg-codecard .markdown-rendered pre,
+body.adg-md.adg-codecard .markdown-preview-view pre {
+  position: relative;
+  margin: 1.1em 0;
+  padding: 1em 1.1em;
+  border: 1px solid var(--adg-c-line);
+  border-radius: 10px;
+  background-color: var(--code-background);
+  overflow: auto;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.02) inset;
+}
+
+body.adg-md.adg-codecard .markdown-rendered pre::before,
+body.adg-md.adg-codecard .markdown-preview-view pre::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--adg-a1), transparent);
+  opacity: 0.5;
+}
+
+body.adg-md.adg-codecard .markdown-rendered pre code,
+body.adg-md.adg-codecard .markdown-preview-view pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.9em;
+  line-height: 1.65;
+}
+
+/* 实时预览里的代码块：行级底色 + 首尾圆角 */
+body.adg-md.adg-codecard .markdown-source-view.mod-cm6 .HyperMD-codeblock {
+  background-color: var(--code-background);
+  border-left: 1px solid var(--adg-c-line);
+  border-right: 1px solid var(--adg-c-line);
+}
+
+body.adg-md.adg-codecard .markdown-source-view.mod-cm6 .HyperMD-codeblock-begin {
+  border-top: 1px solid var(--adg-c-line);
+  border-radius: 10px 10px 0 0;
+}
+
+body.adg-md.adg-codecard .markdown-source-view.mod-cm6 .HyperMD-codeblock-end {
+  border-bottom: 1px solid var(--adg-c-line);
+  border-radius: 0 0 10px 10px;
+}
+
+/* --- Callout --- */
+
+body.adg-md .markdown-rendered .callout,
+body.adg-md .markdown-preview-view .callout {
+  margin: 1.1em 0;
+  padding: 0.9em 1.05em;
+  border: 1px solid var(--adg-c-line);
+  border-left: 3px solid var(--adg-a1);
+  border-radius: 10px;
+  background-color: rgba(125, 211, 252, 0.055);
+  mix-blend-mode: normal;
+}
+
+body.adg-md .markdown-rendered .callout-title,
+body.adg-md .markdown-preview-view .callout-title {
+  font-weight: 640;
+  letter-spacing: 0.01em;
+}
+
+body.adg-md .markdown-rendered .callout-content p:first-child,
+body.adg-md .markdown-preview-view .callout-content p:first-child {
+  margin-top: 0.2em;
+}
+
+/* --- 标签 --- */
+
+body.adg-md .markdown-rendered .tag,
+body.adg-md .markdown-preview-view .tag {
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  background-color: var(--tag-background);
+  color: var(--tag-color);
+  font-size: 0.86em;
+  text-decoration: none;
+}
+
+/* --- 图片 --- */
+
+body.adg-md .markdown-rendered img,
+body.adg-md .markdown-preview-view img {
+  max-width: 100%;
+  border-radius: 9px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+}
+
+body.adg-md.theme-light .markdown-rendered img,
+body.adg-md.theme-light .markdown-preview-view img {
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+}
+
+/* --- 属性 / frontmatter --- */
+
+body.adg-md .metadata-container {
+  margin-bottom: 1.1em;
+  padding: 0.7em 0.9em;
+  border: 1px solid var(--adg-c-line);
+  border-radius: 10px;
+  background-color: rgba(125, 211, 252, 0.035);
+}
+
+body.adg-md .metadata-property-key {
+  color: var(--text-muted);
+}
+
+/* --- 悬停浮起（可选动画） --- */
+
+body.adg-md.adg-motion .markdown-rendered .callout,
+body.adg-md.adg-motion .markdown-rendered table,
+body.adg-md.adg-motion .markdown-rendered pre {
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.26s ease;
+}
+
+body.adg-md.adg-motion .markdown-rendered .callout:hover,
+body.adg-md.adg-motion .markdown-rendered table:hover,
+body.adg-md.adg-motion .markdown-rendered pre:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   G. 动效降级
+   ========================================================================== */
+
+/* ==========================================================================
+   H. 灯光效果
+   ========================================================================== */
+
+/* --- H1. 极光：画布上三条缓慢起伏的曲线光带 ---
+   由 main.js 绘制（#adg-aurora canvas），这里只负责定位与显隐。
+   曲线速度由「极光周期」滑块控制，默认 60 秒走完一个起伏周期。 */
+
+/* 画布现在是 body 的第一层，app-container 必须透明，
+   否则它自己那块不透明底色会把极光整片挡住（之前就是这个原因导致光和星星全消失）。
+   底色改挂在 body 上，画布在它之上。 */
+body.adg-aurora {
+  background-color: #04060c;
+}
+
+body.adg-aurora .app-container {
+  background-color: transparent;
+}
+
+#adg-aurora {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body.adg-aurora #adg-aurora {
+  display: block;
+}
+
+/* 画布上下边缘只做极轻的收边，压太黑会让四个角变成黑块 */
+body.adg-aurora .app-container::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(4, 6, 12, 0.16) 0%,
+    rgba(4, 6, 12, 0) 18%,
+    rgba(4, 6, 12, 0) 82%,
+    rgba(4, 6, 12, 0.16) 100%
+  );
+}
+
+/* --- H2. 阅读底板：面板半透明后，正文另有一块深色托底 --- */
+
+body.adg-bg .markdown-source-view.mod-cm6 .cm-editor {
+  background-color: rgba(9, 15, 26, 0.66) !important;
+}
+
+body.adg-bg .markdown-preview-view,
+body.adg-bg .markdown-reading-view {
+  background-color: rgba(9, 15, 26, 0.66);
+}
+
+body.adg-bg.adg-noplate .markdown-source-view.mod-cm6 .cm-editor,
+body.adg-bg.adg-noplate .markdown-preview-view,
+body.adg-bg.adg-noplate .markdown-reading-view {
+  background-color: transparent !important;
+}
+
+body.adg-bg.theme-light .markdown-source-view.mod-cm6 .cm-editor {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+}
+
+body.adg-bg.theme-light .markdown-preview-view,
+body.adg-bg.theme-light .markdown-reading-view {
+  background-color: rgba(255, 255, 255, 0.62);
+}
+
+/* --- H3. 标题流光 --- */
+
+body.adg-shimmer.adg-md .markdown-rendered h1,
+body.adg-shimmer.adg-md .markdown-rendered h2,
+body.adg-shimmer.adg-md .markdown-preview-view h1,
+body.adg-shimmer.adg-md .markdown-preview-view h2 {
+  background-image: linear-gradient(
+    100deg,
+    var(--adg-a1) 0%,
+    var(--adg-a2) 26%,
+    var(--adg-a3) 44%,
+    var(--adg-a2) 62%,
+    var(--adg-a1) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+body.adg-shimmer.adg-motion.adg-md .markdown-rendered h1,
+body.adg-shimmer.adg-motion.adg-md .markdown-rendered h2,
+body.adg-shimmer.adg-motion.adg-md .markdown-preview-view h1,
+body.adg-shimmer.adg-motion.adg-md .markdown-preview-view h2 {
+  animation: adg-shimmer 9s linear infinite;
+}
+
+@keyframes adg-shimmer {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 260% 50%;
+  }
+}
+
+/* 实时预览里不做文字裁切，改用呼吸光晕，避免光标行文字消失 */
+body.adg-shimmer.adg-md .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-1,
+body.adg-shimmer.adg-md .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 {
+  color: var(--adg-a1);
+}
+
+body.adg-shimmer.adg-motion.adg-md .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-1,
+body.adg-shimmer.adg-motion.adg-md .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 {
+  animation: adg-text-pulse 7s ease-in-out infinite;
+}
+
+@keyframes adg-text-pulse {
+  0%,
+  100% {
+    text-shadow: 0 0 12px rgba(125, 211, 252, 0.24);
+  }
+  50% {
+    text-shadow: 0 0 34px rgba(196, 181, 253, 0.6);
+  }
+}
+
+/* --- H4. 当前行光晕 --- */
+
+body.adg-active-line.adg-md .markdown-source-view.mod-cm6 .cm-activeLine {
+  background-color: rgba(125, 211, 252, 0.075);
+  box-shadow:
+    inset 2px 0 0 0 rgba(125, 211, 252, 0.75),
+    inset 0 0 56px rgba(125, 211, 252, 0.09);
+  border-radius: 4px;
+}
+
+body.adg-active-line.adg-md .markdown-source-view.mod-cm6 .cm-activeLineGutter {
+  color: var(--adg-a1);
+  text-shadow: 0 0 10px rgba(125, 211, 252, 0.45);
+}
+
+/* --- H5. 卡片流光描边 --- */
+
+@property --adg-ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+body.adg-borderflow.adg-md .markdown-rendered .callout,
+body.adg-borderflow.adg-md .markdown-rendered pre,
+body.adg-borderflow.adg-md .markdown-preview-view .callout,
+body.adg-borderflow.adg-md .markdown-preview-view pre {
+  position: relative;
+  isolation: isolate;
+}
+
+body.adg-borderflow.adg-md .markdown-rendered .callout::after,
+body.adg-borderflow.adg-md .markdown-rendered pre::after,
+body.adg-borderflow.adg-md .markdown-preview-view .callout::after,
+body.adg-borderflow.adg-md .markdown-preview-view pre::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0.9;
+  background: conic-gradient(
+    from var(--adg-ang),
+    transparent 0deg 205deg,
+    rgba(125, 211, 252, 0.85) 246deg,
+    rgba(240, 171, 252, 0.85) 296deg,
+    transparent 340deg 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+body.adg-borderflow.adg-motion.adg-md .markdown-rendered .callout::after,
+body.adg-borderflow.adg-motion.adg-md .markdown-rendered pre::after,
+body.adg-borderflow.adg-motion.adg-md .markdown-preview-view .callout::after,
+body.adg-borderflow.adg-motion.adg-md .markdown-preview-view pre::after {
+  animation: adg-border-spin 5.5s linear infinite;
+}
+
+@keyframes adg-border-spin {
+  to {
+    --adg-ang: 360deg;
+  }
+}
+
+/* ==========================================================================
+   I. 动效降级
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  body.adg-bg.adg-motion .workspace-leaf.mod-active .view-content,
+  body.adg-shimmer.adg-motion.adg-md .markdown-rendered h1,
+  body.adg-shimmer.adg-motion.adg-md .markdown-rendered h2,
+  body.adg-shimmer.adg-motion.adg-md .markdown-preview-view h1,
+  body.adg-shimmer.adg-motion.adg-md .markdown-preview-view h2,
+  body.adg-shimmer.adg-motion.adg-md .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-1,
+  body.adg-shimmer.adg-motion.adg-md .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2,
+  body.adg-borderflow.adg-motion.adg-md .markdown-rendered .callout::after,
+  body.adg-borderflow.adg-motion.adg-md .markdown-rendered pre::after,
+  body.adg-borderflow.adg-motion.adg-md .markdown-preview-view .callout::after,
+  body.adg-borderflow.adg-motion.adg-md .markdown-preview-view pre::after {
+    animation: none;
+  }
+
+  body.adg-md.adg-motion .markdown-rendered .callout:hover,
+  body.adg-md.adg-motion .markdown-rendered table:hover,
+  body.adg-md.adg-motion .markdown-rendered pre:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   J. 背景层次：点阵纹理、四周压暗、面板微光
+   ========================================================================== */
+
+/* --- J1. 点阵铺在 app-container 的最底层，面板半透明后能透出来 --- */
+
+body.adg-texture .app-container {
+  background-image: radial-gradient(
+    rgba(125, 211, 252, calc(0.30 * var(--adg-i))) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+
+body.adg-texture.theme-light .app-container {
+  background-image: radial-gradient(
+    rgba(37, 99, 235, calc(0.26 * var(--adg-i))) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+
+/* --- J2. 四周压暗，制造纵深 ---
+   注意：压暗必须挂在 body::after 上，不能再用 .app-container::after，
+   那个伪元素已经被极光的光带占用，两者会互相覆盖。 */
+
+body.adg-vignette::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  background:
+    radial-gradient(
+      132% 108% at 50% 0%,
+      transparent 72%,
+      rgba(3, 7, 15, 0.20) 100%
+    ),
+    linear-gradient(180deg, rgba(3, 7, 15, 0.08), transparent 9%);
+}
+
+body.adg-vignette.theme-light::after {
+  background:
+    radial-gradient(
+      122% 100% at 50% -10%,
+      transparent 64%,
+      rgba(15, 40, 80, 0.14) 100%
+    ),
+    linear-gradient(180deg, rgba(15, 40, 80, 0.08), transparent 12%);
+}
+
+/* --- J3. 面板顶部一道微光，竖向不再是一块平色 --- */
+
+body.adg-palette .workspace-split.mod-left-split .workspace-leaf-content,
+body.adg-palette .workspace-split.mod-right-split .workspace-leaf-content {
+  background-image: linear-gradient(
+    180deg,
+    rgba(125, 211, 252, 0.06),
+    rgba(125, 211, 252, 0) 140px
+  );
+}
+
+body.adg-palette .workspace-tab-header-container {
+  background-image: linear-gradient(
+    180deg,
+    rgba(125, 211, 252, 0.07),
+    transparent
+  );
+}
+
+body.adg-palette .view-header {
+  background-image: linear-gradient(
+    90deg,
+    rgba(125, 211, 252, 0.05),
+    rgba(167, 139, 250, 0.04) 60%,
+    transparent
+  );
+}
+
+body.adg-palette .status-bar {
+  background-image: linear-gradient(
+    0deg,
+    rgba(125, 211, 252, 0.05),
+    transparent
+  );
+}
+
+/* ==========================================================================
+   K. 结构层放开：这是背景看起来像纯色的真正原因
+   Obsidian 的 workspace 是五六层嵌套容器，每层都刷一次底色，
+   半透明相乘后接近不透明，底下画什么都看不见。
+   这里把中间层全部设成透明，每个区域只保留一层半透明表面。
+   ========================================================================== */
+
+body.adg-aurora .workspace,
+body.adg-aurora .workspace-split,
+body.adg-aurora .workspace-tabs,
+body.adg-aurora .workspace-tab-container,
+body.adg-aurora .workspace-leaf,
+body.adg-aurora .workspace-leaf-content,
+body.adg-aurora .view-content {
+  background-color: transparent !important;
+}
+
+/* 侧栏：整个区域只有这一层表面 */
+body.adg-aurora .workspace-split.mod-left-split,
+body.adg-aurora .workspace-split.mod-right-split {
+  background-color: rgba(7, 11, 20, 0.44) !important;
+}
+
+/* 标签栏 */
+body.adg-aurora .workspace-tab-header-container {
+  background-color: rgba(7, 11, 20, 0.34) !important;
+}
+
+/* 活动标签页：原来是深蓝近黑，现在改成带青调的半透明，
+   透出底下的光，四角不再出现纯黑块 */
+body.adg-aurora .workspace-tab-header.is-active {
+  background-color: rgba(18, 44, 42, 0.58) !important;
+}
+
+/* 窗口标题栏（右上角最小化/最大化/关闭那一整条）：改成透明，
+   让底层极光透上来；文字与按钮颜色单独保住可读性 */
+body.adg-aurora .titlebar,
+body.adg-aurora .titlebar-inner {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+body.adg-aurora .titlebar-button {
+  color: var(--adg-c-text-dim);
+}
+
+body.adg-aurora .titlebar-button:hover {
+  background-color: rgba(125, 211, 252, 0.12);
+}
+
+/* 面包屑 / 文件名栏 */
+body.adg-aurora .view-header {
+  background-color: rgba(7, 11, 20, 0.42) !important;
+}
+
+/* 状态栏 */
+body.adg-aurora .status-bar {
+  background-color: rgba(6, 10, 18, 0.72) !important;
+}
+
+/* 正文底板：文字落在这一层，背景从旁边透上来 */
+body.adg-aurora .markdown-source-view.mod-cm6 .cm-editor {
+  background-color: rgba(7, 11, 21, 0.55) !important;
+}
+
+body.adg-aurora .markdown-preview-view {
+  background-color: rgba(7, 11, 21, 0.55);
+}
+
+body.adg-aurora.adg-noplate .markdown-source-view.mod-cm6 .cm-editor,
+body.adg-aurora.adg-noplate .markdown-preview-view {
+  background-color: transparent !important;
+}
+
+/* 侧栏顶部保留一道微光，避免竖向仍是平色 */
+body.adg-aurora .workspace-split.mod-left-split .workspace-leaf-content,
+body.adg-aurora .workspace-split.mod-right-split .workspace-leaf-content {
+  background-image: linear-gradient(
+    180deg,
+    rgba(125, 211, 252, 0.05),
+    transparent 160px
+  );
+}
+
+/* 浅色主题下同样的放开逻辑 */
+body.adg-aurora.theme-light .workspace-split.mod-left-split,
+body.adg-aurora.theme-light .workspace-split.mod-right-split {
+  background-color: rgba(246, 250, 255, 0.58) !important;
+}
+
+body.adg-aurora.theme-light .markdown-source-view.mod-cm6 .cm-editor,
+body.adg-aurora.theme-light .markdown-preview-view {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+}

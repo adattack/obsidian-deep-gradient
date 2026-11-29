@@ -1,0 +1,9 @@
+{
+  "id": "deep-gradient",
+  "name": "深邃渐变",
+  "version": "1.10.0",
+  "minAppVersion": "1.0.0",
+  "description": "极光夜空：三条丝绸质感的极光帘幕缓慢起伏、亮脉沿帘移动，星星按各自随机周期渐隐渐现；配套全窗环境光、阅读底板与全套 Markdown 排版美化。",
+  "author": "auto",
+  "isDesktopOnly": false
+}
